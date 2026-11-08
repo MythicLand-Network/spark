@@ -40,6 +40,19 @@ There are two different profiler engines:
 * Native/Async - uses the [async-profiler](https://github.com/async-profiler/async-profiler) library (*only available on Linux & macOS systems*)
 * Java - uses `ThreadMXBean`, an improved version of the popular [WarmRoast profiler](https://github.com/sk89q/WarmRoast) by sk89q.
 
+### PandaSpigot slow tick recording
+
+On PandaSpigot builds that provide `SlowTickEvent`, the Bukkit plugin samples the
+server thread at approximately 4 ms intervals and writes ticks above 20 ms to `plugins/spark/slow-ticks/`.
+The same files contain minute summaries of full-tick work percentiles and slow-tick counts.
+Set `"slowTickMonitor": false` in `plugins/spark/config.json` to disable it, or
+set `"slowTickSampleIntervalMillis"` to a value from 1 to 100. Files rotate
+at approximately 16 MiB and retain four files; rotation replaces the oldest file.
+The recorder flags truncated idle ranges or stacks, overwritten samples, dropped
+events and sample captures that overlap an idle or tick boundary.
+Samples are statistical: a slow tick can have no samples, and a stack alone does
+not establish the cause. This recorder is independent of the normal spark profiler.
+
 ### :zap: Memory Inspection
 
 spark includes a number of tools which are useful for diagnosing memory issues with a server.

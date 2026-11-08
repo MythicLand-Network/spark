@@ -55,6 +55,7 @@ public class BukkitSparkPlugin extends JavaPlugin implements SparkPlugin {
     private ThreadDumper gameThreadDumper;
 
     private SparkPlatform platform;
+    private PandaSlowTickMonitor slowTickMonitor;
 
     private CommandExecutor tpsCommand = null;
 
@@ -74,6 +75,17 @@ public class BukkitSparkPlugin extends JavaPlugin implements SparkPlugin {
 
         this.platform = new SparkPlatform(this);
         this.platform.enable();
+
+        if (classExists("com.hpfxd.pandaspigot.event.server.SlowTickEvent")
+                && this.platform.getConfiguration().getBoolean("slowTickMonitor", true)) {
+            try {
+                int intervalMillis = this.platform.getConfiguration().getInteger("slowTickSampleIntervalMillis", 4);
+                this.slowTickMonitor = new PandaSlowTickMonitor(this, intervalMillis);
+                getLogger().info("Recording PandaSpigot ticks over 20ms to slow-ticks/");
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                getLogger().log(Level.WARNING, "Unable to start slow tick monitoring", e);
+            }
+        }
 
         // override Spigot's TPS command with our own.
         if (this.platform.getConfiguration().getBoolean("overrideTpsCommand", true)) {
@@ -107,6 +119,10 @@ public class BukkitSparkPlugin extends JavaPlugin implements SparkPlugin {
 
     @Override
     public void onDisable() {
+        if (this.slowTickMonitor != null) {
+            this.slowTickMonitor.close();
+            this.slowTickMonitor = null;
+        }
         if (this.platform != null) {
             this.platform.disable();
         }
